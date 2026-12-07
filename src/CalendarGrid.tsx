@@ -9,9 +9,10 @@ interface Props {
   selected: Date;
   onSelect: (d: Date) => void;
   hasDot: (d: Date) => boolean;
+  isDayComplete?: (d: Date) => boolean;
 }
 
-export const CalendarGrid: FC<Props> = ({ title, selected, onSelect, hasDot }) => {
+export const CalendarGrid: FC<Props> = ({ title, selected, onSelect, hasDot, isDayComplete }) => {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
@@ -47,11 +48,21 @@ export const CalendarGrid: FC<Props> = ({ title, selected, onSelect, hasDot }) =
           const isToday = isSameDay(d, now);
           const isSel = isSameDay(d, selected);
           const dot = hasDot(d);
+          const complete = isDayComplete?.(d);
+          const dayStyle = isSel ? 'bg-stone-700 text-white' : isToday ? 'bg-stone-200 text-stone-700' : 'hover:bg-stone-100 text-stone-700';
           return (
             <button key={d.toISOString()} onClick={() => onSelect(d)}
-              className={`flex flex-col items-center py-1.5 rounded-xl transition-all ${isSel ? 'bg-stone-700 text-white' : isToday ? 'bg-stone-200 text-stone-700' : 'hover:bg-stone-100 text-stone-700'}`}>
+              aria-label={complete ? `${format(d, 'MMMM d, yyyy')}, all daily tasks complete` : undefined}
+              aria-current={isToday ? 'date' : undefined}
+              aria-pressed={isSel}
+              className={`relative flex flex-col items-center py-1.5 rounded-xl transition-all ${dayStyle}`}>
               <span className="text-xs font-medium">{d.getDate()}</span>
-              {dot && <span className={`w-1 h-1 rounded-full mt-0.5 ${isSel ? 'bg-stone-300' : 'bg-stone-400'}`} />}
+              {(complete || dot) && (
+                <span aria-hidden="true" className="absolute bottom-px flex items-center gap-1">
+                  {complete && <span className={`h-1 w-1 rounded-full bg-[#303a34] ${isSel ? 'ring-1 ring-white/50' : ''}`} />}
+                  {dot && <span className={`h-1 w-1 rounded-full ${isSel ? 'bg-stone-300' : 'bg-stone-400'}`} />}
+                </span>
+              )}
             </button>
           );
         })}

@@ -123,9 +123,16 @@ export function useDailys(selectedDate?: string) {
   }, []);
 
   const date = selectedDate ?? today;
+  const scheduledFor = (day: string) =>
+    items.filter(item => item.createdOn <= day && (!item.removedOn || day < item.removedOn));
   return {
-    dailys: items.filter(item => item.createdOn <= date && (!item.removedOn || date < item.removedOn))
+    dailys: scheduledFor(date)
       .map(item => ({ ...item, completedOn: item.completedDates.includes(date) ? date : null })),
+    isDayComplete: (day: Date) => {
+      const dayKey = toDateStr(day);
+      const scheduled = scheduledFor(dayKey);
+      return scheduled.length > 0 && scheduled.every(item => item.completedDates.includes(dayKey));
+    },
     today,
     ready,
     syncError,

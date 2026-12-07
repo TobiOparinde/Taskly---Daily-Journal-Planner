@@ -1,6 +1,7 @@
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDailys } from './useDailys';
+import { CalendarPage } from './CalendarPage';
 vi.mock('./useAuth', () => ({ useAuth: () => ({ user: null, loading: false }) }));
 vi.mock('./firebase', () => ({ db: {} }));
 
@@ -11,6 +12,27 @@ describe('recurring dailys', () => {
     vi.setSystemTime(new Date(2026, 9, 15, 23, 59, 59));
   });
   afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+  it('shows a green dot under fully completed dates and updates it when toggled', () => {
+    localStorage.setItem('taskly_dailys', JSON.stringify([
+      { id: 'a', title: 'Stretch', createdOn: '2026-10-14', removedOn: null, completedDates: ['2026-10-14', '2026-10-15'] },
+      { id: 'b', title: 'Walk', createdOn: '2026-10-15', removedOn: null, completedDates: [] },
+      { id: 'c', title: 'Read', createdOn: '2026-10-14', removedOn: '2026-10-15', completedDates: ['2026-10-14'] },
+    ]));
+    render(<CalendarPage tasks={[]} onAdd={vi.fn()} onUpdate={vi.fn()} onDelete={vi.fn()} onToggle={vi.fn()} />);
+    const completedDays = () => screen.getAllByRole('button', { name: /all daily tasks complete/i });
+    expect(completedDays()).toHaveLength(1);
+    expect(completedDays()[0]).toHaveTextContent('14');
+    const walk = screen.getByRole('checkbox', { name: 'Walk' });
+    fireEvent.click(walk);
+    expect(completedDays()).toHaveLength(2);
+    const today = screen.getByRole('button', { name: /October 15, 2026, all daily tasks complete/i });
+    expect(today).toHaveClass('bg-stone-700');
+    expect(today.querySelector('[aria-hidden="true"] span')).toHaveClass('h-1', 'w-1', 'bg-[#303a34]');
+    fireEvent.click(walk);
+    expect(completedDays()).toHaveLength(1);
+    expect(today.querySelector('[aria-hidden="true"] span')).toBeNull();
+  });
 
   it('keeps the checklist but clears checks at midnight, including after reload', () => {
     const { result, unmount } = renderHook(() => useDailys());

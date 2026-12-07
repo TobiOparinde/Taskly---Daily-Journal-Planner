@@ -20,7 +20,7 @@ interface Props {
 export const CalendarPage: FC<Props> = ({ tasks }) => {
   const [chosenDate, setSelected] = useState<Date | null>(null);
   const [title, setTitle] = useState('');
-  const { dailys, today, addDaily, removeDaily, toggleDaily, ready, syncError } = useDailys(chosenDate ? toDateStr(chosenDate) : undefined);
+  const { dailys, today, addDaily, removeDaily, toggleDaily, isDayComplete, ready, syncError } = useDailys(chosenDate ? toDateStr(chosenDate) : undefined);
   const selected = chosenDate ?? new Date(today + 'T00:00:00');
   const selectedDate = toDateStr(selected);
   const isToday = selectedDate === today;
@@ -36,7 +36,7 @@ export const CalendarPage: FC<Props> = ({ tasks }) => {
 
   return (
     <div className="flex flex-col h-full min-w-0 overflow-hidden">
-      <CalendarGrid title="Calendar" selected={selected} onSelect={setSelected} hasDot={hasDot} />
+      <CalendarGrid title="Calendar" selected={selected} onSelect={setSelected} hasDot={hasDot} isDayComplete={isDayComplete} />
       <section aria-label="Dailys" className="flex-1 flex flex-col mx-4 sm:mx-5 mt-4 mb-2 pt-4 border-t border-stone-200 min-h-0 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-2 mb-3 flex-shrink-0 min-w-0">
           <div className="min-w-0 flex-1 basis-40">
